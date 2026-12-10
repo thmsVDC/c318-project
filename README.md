@@ -1,214 +1,376 @@
-# Classificação de risco de crédito
 
-Projeto computacional da disciplina **C318 - Fundamentos de Machine Learning**
+# Credit Risk Classification
 
-| Integrante | Nome | Curso | Matrícula |
-|---|---|---|---|
-| 1 | Felipe Santos de Souza | GES | 222 |
-| 2 | João Marcos Cassemiro Delfino | GES | 288 |
-| 3 | Pedro Vilas Boas Vasconcelos | GES | 437 |
-| 4 | Thomas Victor Dias Carvalho | GES | 438 |
+A machine learning project for credit risk classification using decision trees and historical financial data.
 
+## Overview
 
-## Problema de negócio
+This project investigates how historical credit data can support the identification of high-risk credit applications.
 
-Como identificar clientes de maior risco a partir de dados históricos e apoiar a análise de pedidos de crédito? O erro de classificar um crédito ruim como bom merece atenção, pois pode representar perda para a instituição.
+Developed as part of the C318 — Machine Learning Fundamentals course at the National Institute of Telecommunications (Inatel), the project implements a reproducible binary classification pipeline and evaluates its performance against a baseline classifier.
 
-## Objetivos e perguntas de negócio
+The main objective is to identify potentially risky credit applications while considering the trade-off between detecting bad credit and incorrectly rejecting good credit.
 
-**Objetivo de negócio:** investigar como dados históricos podem apoiar a identificação de pedidos com maior risco de descumprimento do pagamento. O estudo prioriza a análise dos erros que classificam créditos ruins como bons, sem ignorar a recusa incorreta de bons clientes.
+## Objectives
 
-**Objetivo de ciência de dados:** construir e avaliar uma pipeline reproduzível de classificação binária com árvore de decisão e comparar seu desempenho com uma referência simples.
+- Analyze historical credit data.
+- Develop a supervised binary classification model.
+- Implement a reproducible machine learning pipeline.
+- Compare a decision tree against a majority-class baseline.
+- Evaluate classification errors and their potential business implications.
+- Provide an interactive interface for credit risk prediction.
 
-Perguntas que orientam o projeto:
+## Tech Stack
 
-1. A árvore identifica créditos ruins melhor que prever sempre a classe mais frequente?
-2. Quantos créditos ruins são classificados como bons e quantos bons são classificados como ruins?
-3. Qual é o equilíbrio entre a identificação dos maus riscos e os erros sobre os bons riscos?
-4. Como a distribuição das classes e as limitações históricas da base afetam a interpretação dos resultados?
+| Component | Technology |
+| --- | --- |
+| Language | Python |
+| Machine learning | scikit-learn |
+| Model | Decision Tree |
+| Model persistence | joblib |
+| Interface | Command-line interface |
 
-A investigação de quais variáveis têm maior contribuição preditiva é uma possível extensão. A versão atual não calcula importância de variáveis nem estabelece relações de causa e efeito.
+## Dataset
 
-## Pesquisa e enquadramento do problema
+The project uses the [South German Credit dataset](https://archive.ics.uci.edu/dataset/573/south+german+credit), available through the UCI Machine Learning Repository.
 
-O problema se enquadra em **aprendizagem supervisionada - classificação**, pois cada registro possui características de um crédito e um rótulo conhecido: `kredit = 0` (ruim) ou `kredit = 1` (bom). O modelo aprende com exemplos rotulados e é avaliado em registros separados do treinamento.
+| Property | Value |
+| --- | --- |
+| Total samples | 1,000 |
+| Input features | 20 |
+| Good credit samples | 700 |
+| Bad credit samples | 300 |
+| Historical period | 1973–1975 |
+| Task | Binary classification |
+| Dataset license | CC BY 4.0 |
 
-O contexto e a interpretação dos atributos foram pesquisados na documentação da South German Credit e no dicionário original incluído no repositório. A UCI apresenta essa versão como uma correção da documentação/codificação da base Statlog German Credit. Para evitar misturas de versões, este projeto usa os códigos do arquivo SouthGermanCredit e de seu próprio dicionário.
+The target variable, `kredit`, represents the credit classification:
 
-## Execução no Windows / PowerShell
+- `0`: Bad credit.
+- `1`: Good credit.
 
-Requer Python 3.10 ou superior. Na pasta do projeto:
+The dataset includes information related to financial status, credit history, employment, credit duration, housing, savings, and personal characteristics.
+
+The original dataset and its attribute dictionary are preserved in the `data/` directory.
+
+See [data/codetable.txt](data/codetable.txt) for the complete attribute definitions.
+
+### Dataset Considerations
+
+The dataset is historically dated, and bad credit cases were oversampled. Its class distribution does not necessarily represent modern credit applicants.
+
+Monetary values were recorded using historical German marks and transformed. They should not be interpreted as current monetary amounts.
+
+## Methodology
+
+The project follows a supervised machine learning workflow, from data exploration to model evaluation.
+
+```mermaid
+flowchart TD
+    A[South German Credit Dataset] --> B[Exploratory Data Analysis]
+    B --> C[Stratified Train-Test Split]
+    C --> D[Training Set]
+    C --> E[Test Set]
+    D --> F[One-Hot Encoding]
+    F --> G[Decision Tree]
+    D --> H[Baseline Classifier]
+    G --> I[Evaluation]
+    H --> I
+    E --> I
+    I --> J[Metrics and Visualizations]
+    I --> K[Interactive Prediction]
+```
+
+### Exploratory Data Analysis
+
+The initial analysis includes:
+
+- Dataset dimensions.
+- Class distribution.
+- Missing values.
+- Duplicate records.
+- Descriptive statistics.
+- Age distribution.
+- Credit duration distribution.
+
+The initial execution identified no missing values or duplicate records.
+
+Because the dataset contains 70% good credit and 30% bad credit samples, accuracy alone is insufficient to evaluate model performance.
+
+### Data Preprocessing
+
+Categorical features are transformed using one-hot encoding.
+
+Preprocessing is integrated into a scikit-learn pipeline and fitted exclusively on the training data to prevent data leakage.
+
+All 20 input features are included in the current implementation.
+
+### Train-Test Split
+
+| Parameter | Value |
+| --- | --- |
+| Training set | 80% |
+| Test set | 20% |
+| Training samples | 800 |
+| Test samples | 200 |
+| Random seed | 42 |
+| Stratification | Enabled |
+
+The test set is reserved for final evaluation.
+
+### Decision Tree
+
+The classification model uses a decision tree with the following configuration:
+
+| Parameter | Value |
+| --- | --- |
+| Maximum depth | 5 |
+| Minimum samples per leaf | 10 |
+
+These parameters were selected as initial experimental settings rather than optimized through hyperparameter tuning.
+
+### Baseline Classifier
+
+The decision tree is compared against a baseline classifier that always predicts the majority class: good credit.
+
+This comparison provides a simple reference for evaluating whether the model learns meaningful patterns beyond the dataset's class distribution.
+
+## Evaluation Metrics
+
+The following metrics are used to evaluate the model:
+
+| Metric | Purpose |
+| --- | --- |
+| Accuracy | Overall proportion of correct predictions |
+| Balanced accuracy | Average recall across both classes |
+| Precision | Reliability of bad credit predictions |
+| Recall | Ability to identify actual bad credit cases |
+| F1-score | Balance between precision and recall |
+| ROC-AUC | Ability to distinguish between classes |
+| Confusion matrix | Distribution of correct and incorrect predictions |
+
+Precision, recall, F1-score, and ROC-AUC are evaluated with bad credit as the positive class.
+
+## Results
+
+The following results were obtained using the initial train-test split with random seed 42.
+
+The test set contains 60 bad credit samples and 140 good credit samples.
+
+| Metric | Decision Tree | Baseline |
+| --- | ---: | ---: |
+| Accuracy | 74.0% | 70.0% |
+| Balanced accuracy | 65.2% | 50.0% |
+| Precision (bad credit) | 59.1% | 0.0% |
+| Recall (bad credit) | 43.3% | 0.0% |
+| F1-score (bad credit) | 50.0% | 0.0% |
+| ROC-AUC | 0.760 | 0.500 |
+| Bad credit predicted as good | 34 | 60 |
+
+The baseline never predicts bad credit. Undefined precision and F1-score values are reported as zero according to the evaluation configuration.
+
+### Confusion Matrix
+
+| Actual / Predicted | Bad Credit | Good Credit |
+| --- | ---: | ---: |
+| Bad Credit | 26 | 34 |
+| Good Credit | 18 | 122 |
+
+### Results Interpretation
+
+Compared with the baseline, the decision tree achieved:
+
+- A 4.0 percentage point increase in accuracy.
+- A 15.2 percentage point increase in balanced accuracy.
+- Identification of 26 additional bad credit cases.
+
+However, the model incorrectly classified 34 bad credit cases as good and 18 good credit cases as bad.
+
+The results indicate that the model has predictive capability under the evaluated conditions, although its ability to detect bad credit remains limited.
+
+These findings represent a single experimental split and do not establish general superiority across different datasets or sampling conditions.
+
+## Business Perspective
+
+Credit risk classification involves two important types of errors.
+
+| Error | Potential Business Impact |
+| --- | --- |
+| Bad credit classified as good | Potential exposure to repayment risk |
+| Good credit classified as bad | Potential loss of business opportunities |
+
+The model reduces the number of unidentified bad credit cases compared with the baseline, but introduces incorrect classifications of good credit applicants.
+
+These results represent simulated business indicators rather than actual financial outcomes.
+
+No financial loss estimates or real credit approval policies were implemented.
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.10 or later
+- Git
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/thmsVDC/credit-risk-classification.git
+cd credit-risk-classification
+```
+
+Create a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment on Windows:
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\activate
+.\.venv\Scripts\Activate.ps1
+```
+
+Or on Linux and macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Install the dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+### Run the Experiment
+
+```bash
 python main.py
 ```
 
-Para digitar um exemplo após o treinamento:
+The application loads the dataset, performs exploratory analysis, trains the model, evaluates its performance, and generates experimental results.
 
-```powershell
+### Interactive Prediction
+
+To enter credit information and obtain a prediction:
+
+```bash
 python main.py --predict
 ```
 
-Também é possível usar `--simular`. O terminal exibe nomes e opções em português,
-um resumo do perfil e a classificação final. Digite `sair` para interromper o
-preenchimento. As opções seguem os códigos originais do dicionário da base.
+Alternatively:
 
-## Dados e origem
-
-### Coleta e disponibilidade
-
-- **South German Credit**, UCI: https://archive.ics.uci.edu/dataset/573/south+german+credit
-- DOI: https://doi.org/10.24432/C5QG88
-- Licença: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
-- Arquivo original `SouthGermanCredit.asc`: 1.000 registros, 20 variáveis e o alvo `kredit`; 0 = ruim (300), 1 = bom (700).
-- `data/codetable.txt` conserva o dicionário original de códigos, em inglês.
-- Dados históricos de 1973 a 1975; os créditos ruins foram sobreamostrados. A distribuição não representa necessariamente a população nem o contexto atual.
-- Valores de crédito estão em marcos alemães e sofreram transformação; não devem ser interpretados como valores monetários atuais.
-
-Citação: South German Credit [Dataset]. (2020). UCI Machine Learning Repository. https://doi.org/10.24432/C5QG88.
-
-### Variáveis disponíveis
-
-| Campo original | Informação |
-|---|---|
-| `laufkont` | Situação da conta corrente |
-| `laufzeit` | Duração do crédito em meses |
-| `moral` | Histórico de crédito |
-| `verw` | Finalidade do crédito |
-| `hoehe` | Valor do crédito na escala histórica transformada |
-| `sparkont` | Poupança |
-| `beszeit` | Tempo no emprego |
-| `rate` | Faixa da parcela em relação à renda disponível |
-| `famges` | Categoria combinada de sexo e estado civil |
-| `buerge` | Outro solicitante ou fiador |
-| `wohnzeit` | Tempo na residência |
-| `verm` | Patrimônio |
-| `alter` | Idade |
-| `weitkred` | Outros planos de pagamento parcelado |
-| `wohn` | Tipo de moradia |
-| `bishkred` | Faixa da quantidade de créditos no banco |
-| `beruf` | Categoria profissional |
-| `pers` | Faixa de pessoas financeiramente dependentes |
-| `telef` | Telefone fixo no nome do cliente |
-| `gastarb` | Trabalhador estrangeiro |
-| `kredit` | Alvo: crédito ruim (0) ou bom (1) |
-
-Diversas colunas usam códigos de categorias, e não quantidades. Os significados completos estão em [data/codetable.txt](data/codetable.txt) e são apresentados no terminal durante a simulação.
-
-## Método
-
-### Análise dos dados
-
-A execução registra quantidade de exemplos, distribuição das classes, valores ausentes, duplicatas e estatísticas descritivas. Gera gráficos de distribuição das classes, idade e duração do crédito. Na execução inicial foram observados **zero valores ausentes e zero linhas duplicadas**.
-
-As classes são desbalanceadas: 70% de créditos bons e 30% ruins. Por isso, acurácia isolada não é suficiente. Nesta versão, todas as 20 variáveis são usadas; não foi realizada seleção de atributos nem otimização de hiperparâmetros.
-
-### Modelagem
-
-1. Verificar estrutura, rótulos e dados ausentes; registrar duplicatas e estatísticas.
-2. Separar 80% para treino e 20% para teste, com estratificação e semente 42.
-3. Ajustar codificação one-hot das categorias somente no treino, dentro de uma Pipeline.
-4. Treinar árvore com profundidade máxima 5 e mínimo de 10 registros por folha. São escolhas iniciais fixas, não parâmetros otimizados no teste.
-5. Comparar com um classificador que sempre prevê a classe majoritária.
-6. Avaliar acurácia, acurácia balanceada, precisão, recall, F1, AUC para crédito ruim e matriz de confusão. Contabilizar créditos ruins classificados como bons.
-
-Gráficos e estatísticas da base completa são descritivos. O teste deve permanecer reservado para avaliação; ajustes posteriores devem usar validação ou validação cruzada dentro do treino.
-
-### Relação entre métricas técnicas e objetivo de negócio
-
-| Métrica ou contagem | Interpretação no projeto |
-|---|---|
-| Acurácia | Proporção total de classificações corretas |
-| Acurácia balanceada | Média da sensibilidade das duas classes; considera o desbalanceamento |
-| Precisão para crédito ruim | Entre os classificados como ruins, quantos realmente eram ruins |
-| Sensibilidade (recall) para crédito ruim | Entre os ruins reais, quantos foram identificados |
-| F1 para crédito ruim | Equilíbrio entre precisão e sensibilidade dessa classe |
-| AUC-ROC para crédito ruim | Capacidade de ordenar os exemplos por risco ao variar o limiar |
-| Ruim previsto como bom | Erro associado a potencial exposição ao risco de não pagamento |
-| Bom previsto como ruim | Erro associado a potencial perda de oportunidade de negócio |
-
-Essas contagens são indicadores de negócio simulados. Não foi estimado prejuízo monetário, pois o experimento não define custos reais, taxas de recuperação ou uma política de concessão.
-
-## Resultados e interpretação
-
-Resultados da execução inicial com semente 42, **800 registros de treino e 200 de teste**. O teste contém 60 créditos ruins e 140 bons. Os números abaixo representam esta divisão específica e devem ser atualizados caso a implementação mude.
-
-| Indicador no teste | Árvore de decisão | Referência: sempre bom |
-|---|---:|---:|
-| Acurácia | 74,0% | 70,0% |
-| Acurácia balanceada | 65,2% | 50,0% |
-| Precisão para crédito ruim | 59,1% | 0,0%* |
-| Sensibilidade para crédito ruim | 43,3% | 0,0% |
-| F1 para crédito ruim | 50,0% | 0,0%* |
-| AUC-ROC para crédito ruim | 0,760 | 0,500 |
-| Créditos ruins previstos como bons | 34 | 60 |
-
-\* A referência não prevê nenhum crédito ruim; o relatório atribui zero às métricas sem denominador válido, conforme `zero_division=0`.
-
-Matriz de confusão da árvore:
-
-| Classe real / prevista | Ruim | Bom |
-|---|---:|---:|
-| Ruim | 26 | 34 |
-| Bom | 18 | 122 |
-
-**Leitura técnica:** a árvore supera a referência em 4 pontos percentuais de acurácia e em aproximadamente 15,2 pontos de acurácia balanceada. Detecta 26 dos 60 créditos ruins, mas deixa passar 34. O resultado mostra alguma capacidade preditiva nesta amostra, com sensibilidade ainda limitada para o objetivo de identificar maus riscos.
-
-**Leitura de negócio:** se as previsões fossem usadas como uma regra hipotética de concessão, 34 maus riscos seriam tratados como bons e 18 bons riscos seriam tratados como ruins. Em relação à referência, são 26 maus riscos adicionais identificados, com o custo de classificar incorretamente esses 18 bons riscos. Isso não demonstra redução financeira real nem valida a adoção do modelo em produção.
-
-**Conclusão do experimento inicial:** a árvore é uma referência inicial útil para estudar o problema, mas os erros na classe ruim continuam relevantes. Uma próxima investigação pode avaliar balanceamento de classes, parâmetros e limiares em validação dentro do treino. Não foram realizados testes de significância ou estimativas de incerteza; uma única divisão não demonstra superioridade geral.
-
-### Limitações
-
-- Base pequena, histórica e com sobreamostragem de créditos ruins; não representa automaticamente o cenário atual.
-- Valores monetários transformados e ausência de custos operacionais reais.
-- Ausência de validação externa, temporal e de avaliação formal de equidade.
-- Atributos pessoais, como idade, categoria combinada de sexo/estado civil e condição de trabalhador estrangeiro, exigem discussão sobre possíveis vieses. O uso no experimento não implica adequação para decisão real.
-- Parâmetros fixos e uma única separação treino/teste; a avaliação não esgota o problema.
-- As análises apresentadas não permitem atribuir causalidade aos atributos.
-
-## Resultados gerados
-
-`results/` recebe:
-
-- `metrics.json`: resultados da árvore e do baseline, sem métricas inventadas.
-- `data_summary.json`: contagens e estatísticas descritivas.
-- `analise_exploratoria.png`: classes, idade e duração do crédito.
-- `matriz_confusao.png`: linhas reais e colunas previstas, na ordem Ruim/Bom.
-- `model.joblib`: pipeline treinada, incluindo pré-processamento.
-
-No modo interativo, os valores devem seguir os códigos do dicionário. Enter preenche uma mediana apenas para demonstração; esse preenchimento não representa uma avaliação real de um cliente.
-
-## Estrutura
-
-```text
-main.py            # Carregamento, avaliação, gráficos e interação
-model.py           # Separação dos dados e pipeline de treinamento
-terminal.py        # Campos, opções e apresentação em português
-data/              # Base original e dicionário
-requirements.txt   # Dependências
-results/           # Artefatos gerados localmente
+```bash
+python main.py --simular
 ```
 
-## Registro das atividades de desenvolvimento
+The interface displays attribute names and available options in Portuguese, following the original dataset dictionary.
 
-| Atividade | Estado | Evidência |
-|---|---|---|
-| Definição do problema e enquadramento | Registrado | Contexto e objetivos deste README |
-| Recuperação e integração da base | Implementada | Arquivos em `data/` |
-| Separação estratificada e pré-processamento no treino | Implementados | `model.py` |
-| Treinamento e comparação com referência | Executados | `results/metrics.json` após execução |
-| Análise exploratória e matriz de confusão | Geradas | Imagens e resumo em `results/` |
-| Simulação com interface em português | Implementada e verificada | `main.py` e `terminal.py` |
-| Verificação de isolamento entre treino e teste e recarga do modelo | Realizada | Verificação local da execução inicial |
-| Discussão dos resultados e limitações | Registrada | Seções de resultados e limitações |
+Press Enter to use the suggested median value or type `sair` to exit.
 
-## Referências
+The suggested values are intended for demonstration purposes and should not be interpreted as an actual credit assessment.
 
-- [South German Credit - UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/573/south+german+credit).
-- [Identificador DOI do dataset](https://doi.org/10.24432/C5QG88).
-- [Dicionário original das variáveis](data/codetable.txt).
-- [Código anterior usado como ponto de partida](https://github.com/thmsVDC/INATEL-avaliacao-global-2).
+## Generated Results
+
+The experiment generates the following artifacts in the `results/` directory:
+
+| File | Description |
+| --- | --- |
+| `metrics.json` | Decision tree and baseline evaluation metrics |
+| `data_summary.json` | Dataset statistics and descriptive analysis |
+| `analise_exploratoria.png` | Exploratory data analysis visualizations |
+| `matriz_confusao.png` | Confusion matrix visualization |
+| `model.joblib` | Trained machine learning pipeline |
+
+The saved model includes both preprocessing and classification components.
+
+## Project Structure
+
+```text
+credit-risk-classification/
+├── data/
+│   ├── SouthGermanCredit.asc
+│   └── codetable.txt
+├── results/
+├── main.py
+├── model.py
+├── terminal.py
+├── requirements.txt
+└── README.md
+```
+
+| Component | Responsibility |
+| --- | --- |
+| `main.py` | Dataset loading, evaluation, visualizations, and application execution |
+| `model.py` | Data splitting, preprocessing, and model training |
+| `terminal.py` | Interactive prediction interface |
+| `data/` | Original dataset and attribute dictionary |
+| `results/` | Generated experimental artifacts |
+
+## Reproducibility
+
+The experimental workflow includes:
+
+- Fixed random seed.
+- Stratified train-test splitting.
+- Training-only preprocessing.
+- Explicit model parameters.
+- Baseline comparison.
+- Structured metric storage.
+- Model serialization.
+
+Future model adjustments should be evaluated using validation or cross-validation within the training set rather than the reserved test set.
+
+## Limitations
+
+- Small and historically dated dataset.
+- Class imbalance and oversampling of bad credit cases.
+- No external or temporal validation.
+- No hyperparameter optimization.
+- No feature selection or feature importance analysis.
+- No formal fairness evaluation.
+- No statistical significance tests or uncertainty estimates.
+- No real-world financial cost estimation.
+
+Personal attributes such as age, sex, marital status, and foreign worker status require careful consideration due to potential fairness and discrimination concerns.
+
+This project is intended for academic and experimental purposes and should not be used as a production credit approval system.
+
+## Future Improvements
+
+- Evaluate alternative classification algorithms.
+- Investigate class weighting and balancing strategies.
+- Perform cross-validation and hyperparameter optimization.
+- Evaluate alternative classification thresholds.
+- Investigate feature importance.
+- Conduct fairness and bias assessments.
+- Validate the model using more recent and representative datasets.
+
+## Academic Context
+
+- Institution: National Institute of Telecommunications (Inatel)
+- Course: C318 — Machine Learning Fundamentals
+- Focus: Supervised learning, classification, data analysis, and model evaluation
+
+## Contributors
+
+- Felipe Santos de Souza
+- João Marcos Cassemiro Delfino
+- Pedro Vilas Boas Vasconcelos
+- Thomas Victor Dias Carvalho
+
+## References
+
+- [South German Credit — UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/573/south+german+credit)
+- [South German Credit — Dataset DOI](https://doi.org/10.24432/C5QG88)
+- [scikit-learn Documentation](https://scikit-learn.org/stable/)
+- [Original Dataset Attribute Dictionary](data/codetable.txt)
+
+## Dataset License
+
+The South German Credit dataset is distributed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
+
+South German Credit [Dataset]. (2020). UCI Machine Learning Repository. https://doi.org/10.24432/C5QG88.
